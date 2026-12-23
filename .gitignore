@@ -1,0 +1,15 @@
+/target/
+/dist/
+**/__pycache__/
+*.pyc
+.DS_Store
+/zig-cache/
+/.zig-cache/
+/vendor/reality-tls/src/testdata/
+.env
+.env.*
+*.pem
+*.key
+*.conf
+.vscode/
+.idea/

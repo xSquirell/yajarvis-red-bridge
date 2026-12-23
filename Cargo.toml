@@ -1,0 +1,24 @@
+[workspace]
+resolver = "3"
+members = ["app","plugin-sdk","modules/vpn"]
+exclude = ["vendor/reality-tls"]
+
+[workspace.package]
+version = "0.10.39"
+edition = "2024"
+license = "MIT"
+
+[workspace.dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+tokio = { version = "1", default-features = false, features = ["rt", "net", "time", "sync", "macros", "io-util", "fs", "process", "signal"] }
+
+# Колонка: мало флешки и памяти. Собираем как можно компактнее.
+[profile.release]
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+strip = true
+debug = false
+incremental = false
+panic = "abort"
+

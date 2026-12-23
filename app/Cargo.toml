@@ -1,0 +1,15 @@
+[package]
+name = "red-bridge"
+version = "0.1.1"
+repository = "https://github.com/xSquirell/yajarvis-red-bridge"
+description = "Local YaJarvis adapter for VLESS over gRPC"
+license.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+jarvis-plugin-sdk = { path = "../plugin-sdk", features = ["process"] }
+jarvis-vpn = { path = "../modules/vpn" }
+tokio.workspace = true
+serde_json.workspace = true
+zeroize = "1"

@@ -1,0 +1,146 @@
+name: Сборка и выпуск Red Shield Bridge
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Опубликовать новый выпуск с версией из plugin.json
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Тесты, ARM64 и ARMv7
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      RUSTUP_TOOLCHAIN: '1.100.1'
+    steps:
+      - name: Получить исходники
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Установить Rust и QEMU
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-user
+          rustup toolchain install 1.100.1 --profile minimal --target aarch64-unknown-linux-musl --target armv7-unknown-linux-musleabihf
+          lld="$(rustc --print sysroot)/lib/rustlib/x86_64-unknown-linux-gnu/bin/rust-lld"
+          test -x "$lld"
+          echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=$lld" >> "$GITHUB_ENV"
+          echo "CARGO_TARGET_ARMV7_UNKNOWN_LINUX_MUSLEABIHF_LINKER=$lld" >> "$GITHUB_ENV"
+      - name: Подготовить Zig и локальный тестовый сервер
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 4 -o zig.tar.xz https://ziglang.org/download/0.14.1/zig-x86_64-linux-0.14.1.tar.xz
+          echo "24aeeec8af16c381934a6cd7d95c807a8cb2cf7df9fa40d359aa884195c4716c  zig.tar.xz" | sha256sum -c -
+          mkdir zig
+          tar -xf zig.tar.xz --strip-components=1 -C zig
+          echo "$RUNNER_TEMP/zig" >> "$GITHUB_PATH"
+          curl -fsSL --retry 4 -o xray.zip https://github.com/XTLS/Xray-core/releases/download/v26.12.22/Xray-linux-64.zip
+          echo "70d9c5eaee8950b117c1a00ee118ae1e65d3bfd4217c7447a4b37b0cb9d7d34e  xray.zip" | sha256sum -c -
+          unzip -p xray.zip xray > xray
+          chmod +x xray
+      - name: Подготовить для проверки штатный VPN 0.3.9
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          url=https://github.com/newfpv/yajarvis-plugin-vpn/releases/download/v0.3.9
+          curl -fsSL --retry 4 -o stock-arm64.zip "$url/jarvis-plugin-arm64.zip"
+          curl -fsSL --retry 4 -o stock-armv7.zip "$url/jarvis-plugin-armv7.zip"
+          echo "e813db75fbd4ff140609e7f61a65b2146e729249160451f3a90c4ce8291c70f7  stock-arm64.zip" | sha256sum -c -
+          echo "9a5357217fd8748a1eb4cc3fa475addd90e2fd68577d80742bd21aaea145a56f  stock-armv7.zip" | sha256sum -c -
+          for arch in arm64 armv7; do
+            unzip -p "stock-$arch.zip" plugin > "stock-$arch"
+            chmod +x "stock-$arch"
+          done
+      - name: Проверить модули
+        run: cargo test --workspace --locked
+      - name: Собрать архивы
+        run: |
+          set -euo pipefail
+          bash build.sh arm64
+          bash build.sh armv7
+      - name: Проверить оба ZIP в QEMU и вычислить SHA-256
+        run: |
+          set -euo pipefail
+          unzip -q dist/jarvis-plugin-arm64.zip -d "$RUNNER_TEMP/arm64"
+          unzip -q dist/jarvis-plugin-armv7.zip -d "$RUNNER_TEMP/armv7"
+          python3 tests/loopback.py "$RUNNER_TEMP/arm64/plugin" --emulator "$(command -v qemu-aarch64)" --xray "$RUNNER_TEMP/xray" --stock "$RUNNER_TEMP/stock-arm64"
+          python3 tests/loopback.py "$RUNNER_TEMP/armv7/plugin" --emulator "$(command -v qemu-arm)" --xray "$RUNNER_TEMP/xray" --stock "$RUNNER_TEMP/stock-armv7"
+          cd dist
+          sha256sum jarvis-plugin-arm64.zip jarvis-plugin-armv7.zip > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+      - name: Сохранить проверенные архивы
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: red-bridge-dist
+          path: |
+            dist/jarvis-plugin-arm64.zip
+            dist/jarvis-plugin-armv7.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  release:
+    name: Выпуск для сообщества
+    needs: build
+    if: >-
+      github.repository == 'xSquirell/yajarvis-red-bridge' &&
+      ((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release v')) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-red-bridge
+      cancel-in-progress: false
+    steps:
+      - name: Получить исходники
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Проверить версию
+        run: |
+          set -euo pipefail
+          version=$(python3 -c 'import json; print(json.load(open("plugin.json"))["version"])')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            [[ "$GITHUB_REF_NAME" == "v$version" ]]
+          elif [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            title=$(python3 -c 'import json, os; print(json.load(open(os.environ["GITHUB_EVENT_PATH"]))["head_commit"]["message"].splitlines()[0])')
+            [[ "$title" == "Release v$version" ]]
+          fi
+          echo "TAG=v$version" >> "$GITHUB_ENV"
+      - name: Загрузить проверенные файлы этого запуска
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: red-bridge-dist
+          path: dist
+      - name: Опубликовать ZIP и контрольные суммы
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+          if [[ "$GITHUB_REF_TYPE" == "branch" ]]; then
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --silent 2>/dev/null; then
+              echo "Этот тег уже существует. Проверьте прежний выпуск."
+              exit 1
+            fi
+          fi
+          gh release create "$TAG" dist/jarvis-plugin-arm64.zip dist/jarvis-plugin-armv7.zip dist/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Red Shield Bridge · $TAG" --notes-file .github/RELEASE.md

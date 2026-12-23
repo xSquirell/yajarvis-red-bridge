@@ -1,0 +1,37 @@
+{
+  "id": "red-bridge",
+  "name": "Red Shield Bridge",
+  "version": "0.1.1",
+  "description": "Неофициальный локальный адаптер для плагина VPN в YaJarvis. Один профиль VLESS с gRPC и REALITY или TLS. Только TCP.",
+  "author": "xSquirell",
+  "kind": "rust",
+  "main": "plugin",
+  "arch": "arm64",
+  "api": 1,
+  "category": "system",
+  "icon": "link",
+  "provides": [],
+  "min_core": "0.11.0",
+  "settings": [
+    {
+      "key": "link",
+      "type": "password",
+      "label": "Ссылка VLESS с gRPC",
+      "hint": "Вставьте одну полную ссылку vless:// с type=grpc. Ссылки на подписку не поддерживаются.",
+      "required": true
+    },
+    {
+      "key": "password",
+      "type": "password",
+      "label": "Локальный пароль",
+      "hint": "Придумайте отдельный пароль из 16–64 латинских букв, цифр, дефисов и подчёркиваний. В штатном VPN подставьте его вместо ПАРОЛЬ в socks5://bridge:ПАРОЛЬ@127.0.0.1:17883.",
+      "required": true
+    }
+  ],
+  "actions": [
+    {
+      "id": "status",
+      "label": "Статус моста"
+    }
+  ]
+}

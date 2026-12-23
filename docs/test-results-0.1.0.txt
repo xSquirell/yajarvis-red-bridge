@@ -1,0 +1,64 @@
+123456313a321188e615e32a01528c410e455053cdc1ed4ba872e52742d03e40 red-bridge-0.1.0-arm64.zip
+arm64 plugin  ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), statically linked, stripped
+Test service [TestService]
+OK   API 1, settings, port conflict, loopback, authentication, UDP refusal
+OK   stock VPN RPC and SOCKS5 configuration
+OK   REALITY + gRPC (no mode) small and 350000-byte echo
+OK   REALITY + gRPC &mode=gun small and 350000-byte echo
+OK   REALITY + gRPC &mode=multi small and 350000-byte echo
+OK   REALITY + gRPC &authority=test.example.org small and 350000-byte echo
+OK   4 concurrent bidirectional transfers
+OK   unknown gRPC service returned no traffic
+OK   active tunnel stopped on invalid link, password rotation, clean shutdown
+Test service []
+OK   API 1, settings, port conflict, loopback, authentication, UDP refusal
+OK   stock VPN RPC and SOCKS5 configuration
+OK   REALITY + gRPC (no mode) small and 350000-byte echo
+OK   REALITY + gRPC &mode=gun small and 350000-byte echo
+OK   REALITY + gRPC &mode=multi small and 350000-byte echo
+OK   REALITY + gRPC &authority=test.example.org small and 350000-byte echo
+OK   4 concurrent bidirectional transfers
+OK   unknown gRPC service returned no traffic
+OK   active tunnel stopped on invalid link, password rotation, clean shutdown
+Test service [/demo/one|two]
+OK   API 1, settings, port conflict, loopback, authentication, UDP refusal
+OK   stock VPN RPC and SOCKS5 configuration
+OK   REALITY + gRPC (no mode) small and 350000-byte echo
+OK   REALITY + gRPC &mode=gun small and 350000-byte echo
+OK   REALITY + gRPC &mode=multi small and 350000-byte echo
+OK   REALITY + gRPC &authority=test.example.org small and 350000-byte echo
+OK   4 concurrent bidirectional transfers
+OK   unknown gRPC service returned no traffic
+OK   active tunnel stopped on invalid link, password rotation, clean shutdown
+0b2fa834428387b69c3875db881c423094daaf2c5b16f0d99f0b86893188db29 red-bridge-0.1.0-armv7.zip
+armv7 plugin  ELF 32-bit LSB executable, ARM, EABI5 version 1 (SYSV), statically linked, stripped
+Test service [TestService]
+OK   API 1, settings, port conflict, loopback, authentication, UDP refusal
+OK   stock VPN RPC and SOCKS5 configuration
+OK   REALITY + gRPC (no mode) small and 350000-byte echo
+OK   REALITY + gRPC &mode=gun small and 350000-byte echo
+OK   REALITY + gRPC &mode=multi small and 350000-byte echo
+OK   REALITY + gRPC &authority=test.example.org small and 350000-byte echo
+OK   4 concurrent bidirectional transfers
+OK   unknown gRPC service returned no traffic
+OK   active tunnel stopped on invalid link, password rotation, clean shutdown
+Test service []
+OK   API 1, settings, port conflict, loopback, authentication, UDP refusal
+OK   stock VPN RPC and SOCKS5 configuration
+OK   REALITY + gRPC (no mode) small and 350000-byte echo
+OK   REALITY + gRPC &mode=gun small and 350000-byte echo
+OK   REALITY + gRPC &mode=multi small and 350000-byte echo
+OK   REALITY + gRPC &authority=test.example.org small and 350000-byte echo
+OK   4 concurrent bidirectional transfers
+OK   unknown gRPC service returned no traffic
+OK   active tunnel stopped on invalid link, password rotation, clean shutdown
+Test service [/demo/one|two]
+OK   API 1, settings, port conflict, loopback, authentication, UDP refusal
+OK   stock VPN RPC and SOCKS5 configuration
+OK   REALITY + gRPC (no mode) small and 350000-byte echo
+OK   REALITY + gRPC &mode=gun small and 350000-byte echo
+OK   REALITY + gRPC &mode=multi small and 350000-byte echo
+OK   REALITY + gRPC &authority=test.example.org small and 350000-byte echo
+OK   4 concurrent bidirectional transfers
+OK   unknown gRPC service returned no traffic
+OK   active tunnel stopped on invalid link, password rotation, clean shutdown

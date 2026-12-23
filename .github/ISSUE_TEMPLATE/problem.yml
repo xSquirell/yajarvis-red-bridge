@@ -1,0 +1,46 @@
+name: Проблема с Red Shield Bridge
+description: Ошибка при установке, настройке или проверке связи
+title: "[Bridge] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Обсуждение публичное. Не прикладывайте ссылки VLESS и SOCKS5, профили, пароли, UUID, ключи, адреса серверов, полные журналы или скриншоты настроек.
+  - type: input
+    id: device
+    attributes:
+      label: Модель колонки и архитектура
+      placeholder: Станция 2, arm64
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Версии YaJarvis, штатного VPN и Red Shield Bridge
+      placeholder: 0.11.2, 0.3.9, 0.1.1
+    validations:
+      required: true
+  - type: dropdown
+    id: security
+    attributes:
+      label: Защита профиля gRPC
+      options:
+        - REALITY
+        - TLS
+        - Не знаю
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Режим gRPC
+      options:
+        - Поле отсутствует
+        - gun
+        - multi
+        - Другой или неизвестен
+  - type: textarea
+    id: steps
+    attributes:
+      label: На каком шаге возникла проблема
+      description: Что сделали, чего ожидали и что увидели. Сообщение статуса перепишите вручную без личных данных.
+    validations:
+      required: true

@@ -1,0 +1,4 @@
+#!/bin/bash
+args=()
+for i in "$@"; do case "$i" in --target=*) ;; *) args+=("$i");; esac; done
+exec zig cc -target arm-linux-musleabihf -mcpu=cortex_a7 "${args[@]}"

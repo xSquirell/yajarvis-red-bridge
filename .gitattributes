@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.zip binary
+vendor/** linguist-vendored=true
+plugin-sdk/** linguist-vendored=true
