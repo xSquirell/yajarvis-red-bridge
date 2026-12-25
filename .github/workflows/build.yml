@@ -144,3 +144,56 @@ jobs:
           gh release create "$TAG" dist/jarvis-plugin-arm64.zip dist/jarvis-plugin-armv7.zip dist/SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Red Shield Bridge · $TAG" --notes-file .github/RELEASE.md
+
+  # Отдельные задачи: сбой сборки под Android не задерживает выпуск ARM64 и ARMv7.
+  android:
+    name: Android ARM64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      RUSTUP_TOOLCHAIN: '1.100.1'
+    steps:
+      - name: Получить исходники
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Установить Rust
+        run: rustup toolchain install 1.100.1 --profile minimal --target aarch64-linux-android
+      - name: Собрать архив
+        run: bash build.sh android-arm64
+      - name: Сохранить архив
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: red-bridge-android
+          path: dist/jarvis-plugin-android-arm64.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  release-android:
+    name: Android в выпуск
+    needs: [release, android]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - name: Получить исходники
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Загрузить архив этого запуска
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: red-bridge-android
+          path: dist
+      - name: Добавить в выпуск
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="v$(python3 -c 'import json; print(json.load(open("plugin.json"))["version"])')"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS.txt --dir release
+          grep -v jarvis-plugin-android-arm64.zip release/SHA256SUMS.txt > SHA256SUMS.txt
+          (cd dist && sha256sum jarvis-plugin-android-arm64.zip) >> SHA256SUMS.txt
+          gh release upload "$tag" dist/jarvis-plugin-android-arm64.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
