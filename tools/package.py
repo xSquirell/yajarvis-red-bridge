@@ -10,17 +10,19 @@ import tomllib
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 root = Path(__file__).resolve().parents[1]
-abis = {"arm64": (2, 183), "armv7": (1, 40)}
+abis = {"arm64": (2, 183), "armv7": (1, 40), "android-arm64": (2, 183)}
 
 
 def verify(arch, binary, manifest):
     if (binary[:4] != b"\x7fELF" or len(binary)<20 or binary[5] != 1
         or (binary[4], int.from_bytes(binary[18:20], "little")) != abis[arch]):
         raise ValueError("Executable is not the expected ARM ELF")
-    head_offset = struct.unpack_from("<Q" if arch == "arm64" else "<I", binary, 32 if arch == "arm64" else 28)[0]
-    entry_size, count = struct.unpack_from("<HH", binary, 54 if arch == "arm64" else 42)
+    head_offset = struct.unpack_from("<Q" if abis[arch][0] == 2 else "<I", binary, 32 if abis[arch][0] == 2 else 28)[0]
+    entry_size, count = struct.unpack_from("<HH", binary, 54 if abis[arch][0] == 2 else 42)
     assert count > 0 and entry_size >= 32 and head_offset + entry_size * count <= len(binary)
-    assert all(struct.unpack_from("<I", binary, head_offset + i * entry_size)[0] != 3 for i in range(count))
+    # Linux packages are static; Android binaries are loaded by the system linker (PT_INTERP).
+    interpreted = any(struct.unpack_from("<I", binary, head_offset + i * entry_size)[0] == 3 for i in range(count))
+    assert interpreted == (arch == "android-arm64")
     assert manifest["api"] == 1 and manifest["kind"] == "rust"
     assert manifest["id"] == "red-bridge" and manifest["provides"] == []
     assert manifest["arch"] == arch and manifest["main"] == "plugin"
